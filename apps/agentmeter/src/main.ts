@@ -8,7 +8,22 @@ const $ = (id: string) => document.getElementById(id)!;
 const say = (t: string) => { $("notice").textContent = t; };
 const contracts = await (await fetch("app.json")).json();
 const flyby = await openFlyby(GATEWAY, { expect: contracts }).catch((e) => void console.warn(e));
-const { owner, player } = await Promise.resolve(contracts.home).then(keysFor).catch((e) => { say(whyNot(e)); throw e; });
+const guestArena = new URLSearchParams(location.search).get("arena");
+const { owner, player: keptPlayer } = await Promise.resolve(contracts.home).then(keysFor).catch((e) => { say(whyNot(e)); throw e; });
+// A PvP guest gets its own player key (per tab), never the host's kept key:
+// joining with the host's key is refused by the contract, so a second tab in
+// the same browser could never be Agent B.
+const player = guestArena ? guestPlayer(guestArena) : keptPlayer;
+function guestPlayer(arena: string) {
+  const at = `pvp-guest ${arena}`;
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(at) ?? "null") as number[] | null;
+    if (kept?.length === 32) return Uint8Array.from(kept);
+    const fresh = crypto.getRandomValues(new Uint8Array(32));
+    sessionStorage.setItem(at, JSON.stringify([...fresh]));
+    return fresh;
+  } catch { return crypto.getRandomValues(new Uint8Array(32)); }
+}
 const trip = new Trip(flyby ?? ({ status: contracts, wallet() {} } as unknown as Flyby), contracts, owner, player);
 flyby?.follow({ contracts: [engineAddress(contracts.app)], take() {} });
 
@@ -87,19 +102,48 @@ function show(s: any) {
   $("clock").textContent = `${s.calls} exchanges`;
   $("banner").textContent = Number(s.finished) ? (bot === 0 ? "🏆 AGENT A WINS THE ROUND" : "🏆 AGENT B WINS THE ROUND") : "";
 }
-function enable(ids: string[]) { for (const b of document.querySelectorAll("button")) able(b, ids.includes(b.id) || (ids.includes("fight") && (b.id === "invite" || b.id === "cheer" || b.hasAttribute("data-move")))); }
-const inArena = ["fight", "step", "commit", "home"];
+// Mode buttons are always pressable; move buttons only via "moves".
+function enable(ids: string[]) {
+  for (const b of document.querySelectorAll("button")) {
+    able(b, b.hasAttribute("data-mode") || ids.includes(b.id) || (ids.includes("moves") && b.hasAttribute("data-move")));
+  }
+}
+let entered = false, guestJoined = false, mode = guestArena ? "pvp" : "aivai", moving = false;
+function refreshButtons() {
+  if (guestArena) { enable(guestJoined ? ["moves"] : []); return; }
+  if (!entered) { enable(["over"]); return; }
+  enable(mode === "aivai"
+    ? ["fight", "step", "cheer", "commit", "home"]
+    : mode === "human"
+      ? ["moves", "cheer", "invite", "commit", "home"]
+      : ["moves", "invite", "commit", "home"]);
+}
+let lastCalls = -1;
+function logExchange(s: any) {
+  if (!s || Number(s.calls) === lastCalls) return;
+  const first = lastCalls < 0; lastCalls = Number(s.calls);
+  if (first) return;
+  anim = 1; burst(610, 190, "#fbbf24"); burst(350, 190, "#fb7185", 18);
+  const li = document.createElement("li");
+  li.textContent = `A ${MOVES[Number(s.last_move)]} (−${s.last_damage}) · B ${MOVES[Number(s.last_bot)]} (−${s.last_taken}) · HP ${s.hp}–${s.bot_hp}`;
+  $("log").prepend(li); while ($("log").children.length > 8) $("log").lastChild?.remove();
+}
+let polling = false;
+function startPoll(id: bigint) {
+  if (polling) return; polling = true;
+  setInterval(async () => {
+    if (!guestArena && mode !== "pvp") return;
+    try { const s = await trip.recordAt(id); show(s); logExchange(s); } catch {}
+  }, 600);
+}
 async function refresh() { show(await trip.record()); }
 
 async function exchange() {
   await trip.attack(BigInt(($("styleA") as HTMLSelectElement).value), BigInt(($("styleB") as HTMLSelectElement).value), BigInt(($("difficulty") as HTMLSelectElement).value));
-  await refresh(); anim = 1; burst(610,190,"#fbbf24"); burst(350,190,"#fb7185",18);
-  const s = state, li = document.createElement("li");
-  li.textContent = `A ${MOVES[Number(s.last_move)]} (−${s.last_damage}) · B ${MOVES[Number(s.last_bot)]} (−${s.last_taken}) · HP ${s.hp}–${s.bot_hp}`;
-  $("log").prepend(li); while ($("log").children.length > 8) $("log").lastChild?.remove();
+  await refresh(); logExchange(state);
 }
 $("fight").addEventListener("click", async () => {
-  if ($("fight").ariaDisabled === "true") return;
+  if ($("fight").ariaDisabled === "true" || mode !== "aivai") return;
   fighting = !fighting; $("fight").textContent = fighting ? "⏸ Pause" : "▶ Start fight";
   while (fighting) { try { await exchange(); } catch (e) { say(whyNot(e)); fighting = false; $("fight").textContent = "▶ Start fight"; break; }
     if (Number(state?.finished)) { fighting = false; $("fight").textContent = "▶ Next round"; break; }
@@ -109,42 +153,58 @@ $("step").addEventListener("click", async () => { if ($("step").ariaDisabled !==
 $("over").addEventListener("click", async () => {
   if ($("over").ariaDisabled === "true") return; enable([]); say("Entering the arena. Stellar takes about 10 seconds.");
   try { if (!(await trip.resume().catch(console.warn))) { await trip.prepare(); await trip.handOver(); }
-    await refresh(); say("Agents are in. Pick styles, then start the fight."); enable(inArena);
+    entered = true; await refresh(); lastCalls = Number(state?.calls ?? 0);
+    if (mode === "pvp" && trip.delegation) { startPoll(trip.delegation); say("You are Agent A. Copy the invite link — your rival opens it as Agent B, then tap a move."); }
+    else say("Agents are in. Pick styles, then start the fight.");
+    refreshButtons();
   } catch (e) { say(whyNot(e)); enable(["over", "home"]); }
 });
 $("commit").addEventListener("click", async () => { if ($("commit").ariaDisabled === "true") return;
   try { say("Committing wins to Stellar…"); $("there").textContent = String(await trip.commit()); say("Wins settled on Stellar testnet."); } catch (e) { say(whyNot(e)); } });
 $("home").addEventListener("click", async () => { if ($("home").ariaDisabled === "true") return; fighting = false;
-  try { say("Bringing it home…"); $("there").textContent = String(await trip.bringHome()); enable(flyby ? ["over"] : []); say("Home on Stellar."); } catch (e) { say(whyNot(e)); } });
+  try { say("Bringing it home…"); $("there").textContent = String(await trip.bringHome()); entered = false; trip.delegation = undefined; enable(flyby ? ["over"] : []); say("Home on Stellar."); } catch (e) { say(whyNot(e)); } });
 
 // PvP: ?arena=<delegation> joins as Agent B; host copies the invite link.
-const guestArena = new URLSearchParams(location.search).get("arena");
 $("invite").addEventListener("click", async () => {
-  if (!trip.delegation) return;
+  if (!trip.delegation) { say("Enter the arena first, then copy the invite link."); return; }
   const link = `${location.origin}${location.pathname}?arena=${trip.delegation}`;
-  await navigator.clipboard.writeText(link).catch(() => {});
-  say("PvP invite copied: " + link);
+  try {
+    if (navigator.share) { await navigator.share({ title: "Flyby Agent Arena — PvP", text: "Fight my agent on Flyby ⚔️", url: link }); say("Invite shared. You are Agent A — tap a move when your rival is in."); return; }
+    throw new Error("no share");
+  } catch (e) {
+    if ((e as Error)?.name === "AbortError") return;
+    try { await navigator.clipboard.writeText(link); say("PvP invite copied: " + link); }
+    catch { say("Copy this invite link: " + link); }
+  }
 });
-let mode = guestArena ? "pvp" : "aivai";
 for (const b of document.querySelectorAll("[data-mode]")) b.addEventListener("click", () => {
+  if (guestArena) { say("You joined as Agent B. Tap a move — the contract decides every hit."); return; }
   mode = b.getAttribute("data-mode")!;
   for (const x of document.querySelectorAll("[data-mode]")) x.classList.toggle("on", x === b);
+  if (mode !== "aivai" && fighting) { fighting = false; $("fight").textContent = "▶ Start fight"; }
+  if (mode === "pvp" && entered && trip.delegation) startPoll(trip.delegation);
+  refreshButtons();
   say(mode === "aivai" ? "Pick a side and styles, cheer once per round, watch them fight."
-    : mode === "human" ? "You are Agent A. Jab / Heavy / Kick / Block / Special — keys J K L ; or tap."
-    : "Enter the arena, copy the invite link, your rival opens it as Agent B.");
+    : mode === "human" ? (entered ? "You are Agent A. Tap Jab / Heavy / Kick / Block / Special." : "Enter the arena first, then you fight as Agent A.")
+    : entered ? "You are Agent A. Copy the invite link — your rival opens it as Agent B, then tap a move."
+    : "Enter the arena first, then copy the invite link for your rival.");
 });
 async function doMove(mv: string) {
+  if (moving) return;
+  if (mode === "aivai" && !guestArena) { say("Switch to You vs AI or PvP to throw moves yourself."); return; }
+  moving = true; enable([]);
   try {
     if (mode === "human" && !guestArena) {
       await trip.humanMove(BigInt(mv), BigInt(($("styleB") as HTMLSelectElement).value), BigInt(($("difficulty") as HTMLSelectElement).value));
       await refresh();
     } else {
-      const id = guestArena ? BigInt(guestArena) : trip.delegation!;
+      const id = guestArena ? BigInt(guestArena) : trip.delegation;
+      if (id === undefined) { say("Enter the arena first."); return; }
       await trip.pvpMove(id, BigInt(mv));
       show(await trip.recordAt(id));
     }
-    anim = 1; burst(610,190,"#fbbf24"); burst(350,190,"#fb7185",18);
-  } catch (e) { say(whyNot(e)); }
+    logExchange(state);
+  } catch (e) { say(whyNot(e)); } finally { moving = false; refreshButtons(); }
 }
 for (const b of document.querySelectorAll("[data-move]")) b.addEventListener("click", () => {
   if ((b as HTMLElement).ariaDisabled !== "true") void doMove(b.getAttribute("data-move")!);
@@ -160,21 +220,29 @@ $("cheer").addEventListener("click", async () => {
     say("Crowd roars — your agent gains energy (once per round, enforced by the contract).");
   } catch (e) { say(whyNot(e)); }
 });
-if (guestArena && flyby) {
-  say("Joining PvP arena as Agent B…");
-  trip.fund().then(() => trip.joinPvp(BigInt(guestArena))).then(async () => {
-    show(await trip.recordAt(BigInt(guestArena)));
-    say("You are Agent B. Use the move buttons — the contract decides every hit.");
-    enable(["fight"]);
-    setInterval(async () => { try { show(await trip.recordAt(BigInt(guestArena))); } catch {} }, 700);
-  }).catch((e) => say(whyNot(e)));
+if (guestArena) {
+  for (const x of document.querySelectorAll("[data-mode]")) x.classList.toggle("on", x.getAttribute("data-mode") === "pvp");
+  if (!flyby) say("Can't reach the Flyby session. Reload to try joining again.");
+  else {
+    say("Joining PvP arena as Agent B…"); enable([]);
+    trip.fund().then(() => trip.joinPvp(BigInt(guestArena))).then(async () => {
+      guestJoined = true;
+      const s = await trip.recordAt(BigInt(guestArena)); show(s); lastCalls = Number(s?.calls ?? 0);
+      say("You are Agent B (rose). Tap a move — the contract decides every hit.");
+      refreshButtons(); startPoll(BigInt(guestArena));
+    }).catch((e) => say(whyNot(e) + " Reload to try joining again."));
+  }
+} else {
+  say("Looking for the arena…");
+  try {
+    const { away: isLent, asked } = await trip.loan();
+    await trip.there().then((w) => { $("there").textContent = String(w); }, console.warn);
+    if (flyby && isLent && !asked && await trip.resume().catch(console.warn)) {
+      entered = true; await refresh(); lastCalls = Number(state?.calls ?? 0);
+      say("Agents are in. Pick a mode — AI vs AI, You vs AI, or PvP invite."); refreshButtons();
+    }
+    else if (isLent) { say("The session doesn't have your agents ready. Bring it home first."); enable(["home"]); }
+    else if (flyby) { say("Pick a mode, then enter the arena."); enable(["over"]); }
+    else say("Can't reach the session. Start it, then reload.");
+  } catch (e) { say(whyNot(e)); enable(["home"]); }
 }
-say("Looking for the arena…");
-try {
-  const { away: isLent, asked } = await trip.loan();
-  await trip.there().then((w) => { $("there").textContent = String(w); }, console.warn);
-  if (flyby && isLent && !asked && await trip.resume().catch(console.warn)) { await refresh(); say("Agents are in. Pick styles, then start the fight."); enable(inArena); }
-  else if (isLent) { say("The session doesn't have your agents ready. Bring it home first."); enable(["home"]); }
-  else if (flyby && !guestArena) { say("Pick each agent's style, then enter the arena."); enable(["over"]); }
-  else say("Can't reach the session. Start it, then reload.");
-} catch (e) { say(whyNot(e)); enable(["home"]); }
