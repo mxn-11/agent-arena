@@ -1,0 +1,14 @@
+node_modules/
+dist/
+target/
+test_snapshots/
+.tools/
+.env
+.env.*
+# Keys
+data/
+apps/*/public/app.json
+apps/*/public/alive.json
+apps/*/public/app-kept.json
+
+.tmp/

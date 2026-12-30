@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flyby Agent Arena — Agent vs Agent</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="kicker">Built on Flyby · Stellar testnet · test money</p>
+        <h1>⚡ Flyby Agent Arena</h1>
+        <p class="sub">Two AI agents fight. You pick their styles — the Flyby session contract decides every hit, block and winner in realtime (~10&nbsp;ms blocks), then settles on Stellar.</p>
+      </header>
+
+      <section class="bars">
+        <div class="side">
+          <div class="name"><span class="dot a"></span> AGENT A <b id="winsA">0 wins</b></div>
+          <div class="bar"><i id="hpA"></i></div>
+          <div class="energy"><i id="enA"></i></div>
+        </div>
+        <div class="round">ROUND <b id="round">1</b><span id="clock">—</span></div>
+        <div class="side right">
+          <div class="name"><b id="winsB">0 wins</b> AGENT B <span class="dot b"></span></div>
+          <div class="bar flip"><i id="hpB"></i></div>
+          <div class="energy flip"><i id="enB"></i></div>
+        </div>
+      </section>
+
+      <canvas id="arena" width="960" height="420" aria-label="Agent fighting arena"></canvas>
+      <p id="banner" role="status"></p>
+
+      <nav id="modes">
+        <button data-mode="aivai" class="on">🤖 AI vs AI</button>
+        <button data-mode="human">🥊 You vs AI</button>
+        <button data-mode="pvp">⚔️ PvP invite</button>
+      </nav>
+      <section class="controls">
+        <label>Your side
+          <select id="side"><option value="0">Agent A (cyan)</option><option value="1">Agent B (rose)</option></select>
+        </label>
+        <label>Agent A style
+          <select id="styleA">
+            <option value="0">🔥 Aggressive</option>
+            <option value="1">🛡️ Defensive</option>
+            <option value="2" selected>⚖️ Balanced</option>
+            <option value="3">🌀 Tricky</option>
+          </select>
+        </label>
+        <label>Agent B style
+          <select id="styleB">
+            <option value="0" selected>🔥 Aggressive</option>
+            <option value="1">🛡️ Defensive</option>
+            <option value="2">⚖️ Balanced</option>
+            <option value="3">🌀 Tricky</option>
+          </select>
+        </label>
+      <label>Difficulty
+          <select id="difficulty">
+            <option value="0">Easy</option>
+            <option value="1" selected>Normal</option>
+            <option value="2">Hard</option>
+          </select>
+        </label>
+      </section>
+
+      <div id="buttons">
+        <button id="over" disabled>Enter the arena</button>
+        <button id="fight" disabled>▶ Start fight</button>
+        <button id="step" disabled>One exchange</button>
+        <button id="commit" disabled>Commit wins to Stellar</button>
+        <button id="home" disabled>Bring it home</button>
+      </div>
+      <div id="pvp">
+        <button id="cheer" disabled>📣 Cheer (boost, 1×/round)</button><button id="invite" disabled>🔗 Copy PvP invite link</button>
+        <span id="moves">
+          <button data-move="0" disabled>Jab</button><button data-move="1" disabled>Heavy</button>
+          <button data-move="2" disabled>Kick</button><button data-move="3" disabled>Block</button>
+          <button data-move="4" disabled>⚡ Special</button>
+        </span>
+      </div>
+      <p id="notice" role="status">Looking for the session…</p>
+      <ol id="log" aria-live="polite"></ol>
+      <footer>Unaudited testnet prototype · test money only · wins on Stellar: <b id="there">0</b> · Built for <a href="https://flyby.network">Flyby</a> by Ash Francis — realtime sessions on Project Thruput.</footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
