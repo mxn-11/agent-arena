@@ -13,18 +13,18 @@
         <p class="kicker">Built on Flyby · Stellar testnet · test money</p>
         <h1>⚡ Agent Arena</h1>
         <p class="tagline">agent vs agent on Flyby</p>
-        <p class="sub">Two AI agents fight. You pick a side and their styles — the Flyby session contract decides every hit, block and winner in realtime (~10&nbsp;ms blocks), then settles on Stellar.</p>
+        <p class="sub">ZIP, the data courier, vs BASTION, the vault warden — two AI agents fight. You pick a side and their styles — the Flyby session contract decides every hit, block and winner in realtime (~10&nbsp;ms blocks), then settles on Stellar.</p>
       </header>
 
       <section class="bars">
         <div class="side">
-          <div class="name"><span class="dot a"></span> AGENT A <b id="winsA">0 wins</b></div>
+          <div class="name"><span class="dot a"></span> ⚡ ZIP <small>COURIER-7</small> <b id="winsA">0 wins</b></div>
           <div class="bar"><i id="hpA"></i></div>
           <div class="energy"><i id="enA"></i></div>
         </div>
         <div class="round">ROUND <b id="round">1</b><span id="clock">—</span></div>
         <div class="side right">
-          <div class="name"><b id="winsB">0 wins</b> AGENT B <span class="dot b"></span></div>
+          <div class="name"><b id="winsB">0 wins</b> BASTION <small>VAULTWARD</small> 🛡️ <span class="dot b"></span></div>
           <div class="bar flip"><i id="hpB"></i></div>
           <div class="energy flip"><i id="enB"></i></div>
         </div>
@@ -42,9 +42,9 @@
 
       <section class="controls">
         <label>Your side
-          <select id="side"><option value="0">Agent A (cyan)</option><option value="1">Agent B (rose)</option></select>
+          <select id="side"><option value="0">⚡ ZIP — data courier (cyan)</option><option value="1">🛡️ BASTION — vault warden (rose)</option></select>
         </label>
-        <label>Agent A style
+        <label>ZIP style
           <select id="styleA">
             <option value="0">🔥 Aggressive</option>
             <option value="1">🛡️ Defensive</option>
@@ -52,7 +52,7 @@
             <option value="3">🌀 Tricky</option>
           </select>
         </label>
-        <label>Agent B style
+        <label>BASTION style
           <select id="styleB">
             <option value="0" selected>🔥 Aggressive</option>
             <option value="1">🛡️ Defensive</option>

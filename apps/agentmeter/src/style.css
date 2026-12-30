@@ -6,7 +6,7 @@ h1{font-size:clamp(2rem,6vw,3.4rem);margin:.2rem 0;text-shadow:0 0 24px #6366f1}
 .tagline{margin:0 0 .4rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#cbd5e1;font-size:.85rem}
 .sub{color:#cbd5e1;max-width:44rem;margin:0 auto}
 .bars{display:grid;grid-template-columns:1fr auto 1fr;gap:1rem;align-items:end;margin:1.2rem 0 .5rem}
-.name{font-weight:800;letter-spacing:.06em}.name b{color:var(--gold);font-size:.85em}
+.name{font-weight:800;letter-spacing:.06em}.name small{opacity:.65;font-size:.68em;letter-spacing:.14em}.name b{color:var(--gold);font-size:.85em}
 .right{text-align:right}.dot{display:inline-block;width:.7rem;height:.7rem;border-radius:50%}.dot.a{background:var(--a);box-shadow:0 0 12px var(--a)}.dot.b{background:var(--b);box-shadow:0 0 12px var(--b)}
 .bar{height:20px;background:#1e293b;border:2px solid #e2e8f0;transform:skewX(-12deg);overflow:hidden;margin-top:.3rem}
 .bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#a3e635);transition:width .35s}
