@@ -149,19 +149,41 @@ function strikeCurve() {
   const q = (p - 0.22) / 0.78;
   return { ext: Math.sin(Math.min(1, q * 1.15) * Math.PI * .62) * (1 - q * .25), wind: 0 };
 }
-// ---- Characters: generated sprites ZIP vs BASTION ----
+// ---- Characters: generated pose sprites ZIP vs BASTION ----
+// Real pose swaps per move (jab/heavy/kick/block/hit-recoil), not squash-stretch.
 const trails: { x: number; y: number; life: number }[] = [];
-const spriteZip = new Image(); spriteZip.src = "zip.webp";
-const spriteBastion = new Image(); spriteBastion.src = "bastion.webp";
+function loadPose(src: string) { const i = new Image(); i.src = src; return i; } // preloads at module load
+type PoseSet = Record<"idle" | "punch" | "kick" | "block" | "hit" | "special", HTMLImageElement>;
+const zipPoses: PoseSet = {
+  idle: loadPose("zip.webp"), punch: loadPose("zip-jab.webp"), kick: loadPose("zip-kick.webp"),
+  block: loadPose("zip-block.webp"), hit: loadPose("zip-hit.webp"), special: loadPose("zip-kick.webp"),
+};
+const bastionPoses: PoseSet = {
+  idle: loadPose("bastion.webp"), punch: loadPose("bastion-heavy.webp"), kick: loadPose("bastion-kick.webp"),
+  block: loadPose("bastion-block.webp"), hit: loadPose("bastion-hit.webp"), special: loadPose("bastion-heavy.webp"),
+};
+// move: 0 jab, 1 heavy, 2 kick, 3 block, 4 special. anim 1->0; windup p<.22, strike, recoil p>.55.
+function pickPose(set: PoseSet, move: number, hit: boolean, ko: boolean) {
+  if (ko) return set.hit;
+  if (anim <= 0) return set.idle;
+  const p = 1 - anim;
+  if (p < 0.22) return set.idle; // windup: coiled idle, pulled back
+  if (move === 3) return set.block;
+  if (hit && p > 0.55) return set.hit; // struck: recoil pose in follow-through
+  if (move === 2) return set.kick;
+  if (move === 4) return set.special;
+  return set.punch; // jab + heavy
+}
 function pose(move:number,hit:boolean,ko:boolean,t:number,x:number,heavy:boolean){
   const {ext,wind}=strikeCurve();
   const idle=reduced||ko?0:Math.sin(t/(heavy?260:130)+x);
   return {ext,wind,idle,
-    bob:idle*(heavy?2:6),
-    sway:reduced||ko?0:Math.sin(t/(heavy?520:240)+x)*(heavy?3:9),
+    bob:idle*(heavy?1:3),
+    sway:reduced||ko?0:Math.sin(t/(heavy?520:240)+x)*(heavy?2:5),
     reach:move===3?0:move===2?(heavy?34:52):move===4?30:(heavy?46:66)};
 }
-function drawFighter(img:HTMLImageElement,x:number,y:number,move:number,hit:boolean,t:number,ko:boolean,dir:1|-1,heavy:boolean,color:string){
+function drawFighter(set:PoseSet,x:number,y:number,move:number,hit:boolean,t:number,ko:boolean,dir:1|-1,heavy:boolean,color:string){
+  const img=pickPose(set,move,hit,ko);
   const P=pose(move,hit,ko,t,x,heavy),{ext,wind,idle}=P;
   const lunge=dir*(ext*P.reach-wind*18)-(hit?dir*ext*(heavy?14:30):0);
   const flash=hit&&ext>.4;
@@ -173,8 +195,8 @@ function drawFighter(img:HTMLImageElement,x:number,y:number,move:number,hit:bool
   ctx.fillStyle="#0009";ctx.beginPath();ctx.ellipse(x+P.sway+lunge*.6,feet+4,heavy?86:64,12,0,0,7);ctx.fill();
   ctx.translate(x+P.sway+lunge,feet+P.bob);
   if(ko){ctx.rotate(-dir*1.35);ctx.translate(0,10);}
-  else ctx.rotate(dir*(ext*.16-wind*.1)+(hit?-dir*ext*(heavy?.07:.2):0)+idle*.015);
-  const squash=ko?1:1+(heavy?.012:.03)*idle-ext*.02;
+  else ctx.rotate(dir*(ext*.07-wind*.05)+(hit?-dir*ext*(heavy?.03:.09):0)+idle*.008);
+  const squash=ko?1:1+(heavy?.004:.01)*idle-ext*.006; // accent only; poses carry the motion
   ctx.scale(2-squash,squash);
   if(img.complete&&img.naturalWidth){
     if(flash)ctx.filter="brightness(2.4) saturate(.4)";
@@ -201,9 +223,9 @@ function drawFighter(img:HTMLImageElement,x:number,y:number,move:number,hit:bool
   ctx.restore();
 }
 const drawZip=(x:number,y:number,move:number,hit:boolean,t:number,ko:boolean)=>
-  drawFighter(spriteZip,x,y,move,hit,t,ko,1,false,"#fbbf24");
+  drawFighter(zipPoses,x,y,move,hit,t,ko,1,false,"#fbbf24");
 const drawBastion=(x:number,y:number,move:number,hit:boolean,t:number,ko:boolean)=>
-  drawFighter(spriteBastion,x,y,move,hit,t,ko,-1,true,"#fb7185");
+  drawFighter(bastionPoses,x,y,move,hit,t,ko,-1,true,"#fb7185");
 function draw(t = 0) {
   const shake = !reduced && anim > 0.55 && anim < 0.85 ? (Math.random() - .5) * 9 : 0;
   ctx.save(); ctx.translate(shake, shake / 2);
