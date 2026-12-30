@@ -1,23 +1,21 @@
-# ⚡ Flyby Agent Arena — Agent vs Agent
+# ⚡ Agent Arena
+
+*agent vs agent on Flyby*
 
 Two AI agents fight in a realtime arena. The fight state — every hit,
 block, special, health bar and winner — is decided by a **Flyby session
 contract** (~10 ms blocks on Project Thruput's engine), and wins settle
 back on **Stellar testnet**.
 
-**Live:** https://mxn-11.github.io/flyby-agent-arena/ (Vercel mirror pending)
+**Live:** https://flyby-agent-arena.vercel.app
 **Stellar contract (testnet):** `CDHBNJ5LJ3XQRA2N4LGMNTHRX3OFPCTFONKVZJHV6KHNY3RNVETWYT53`
 
-## Modes
-- **🤖 AI vs AI** — pick a side, set each agent's style (Aggressive /
-  Defensive / Balanced / Tricky), cheer once per round for an energy
-  boost (enforced by the contract), watch them fight realtime.
-- **🥊 You vs AI** — you control Agent A (Jab / Heavy / Kick / Block /
-  Special; keys `J K L ;` + Space, or tap). Difficulty Easy/Normal/Hard
-  changes the AI's damage and pace.
-- **⚔️ PvP invite** — enter the arena, copy the invite link, a rival
-  opens it and joins as Agent B from another browser. Same move buttons;
-  the session contract decides every hit and the winner.
+## The fight
+Pure **AI vs AI**: pick a side, set each agent's style (Aggressive /
+Defensive / Balanced / Tricky) and the difficulty, cheer once per round
+for an energy boost (enforced by the contract), and watch them fight
+realtime. Three switchable stages — 🌃 Neon Rooftop, 🌅 Dojo Sunset,
+🛰️ Orbital Station.
 
 ## How it works
 - `apps/agentmeter/stellar` — Soroban contract on Stellar testnet that
