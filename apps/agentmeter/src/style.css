@@ -65,3 +65,24 @@ body{overflow-x:hidden}
   #cheer{grid-column:1/-1}
   #log{padding-left:1.4rem;font-size:.88rem}
 }
+
+/* Mobile overflow hard-fix: nothing may exceed the phone width */
+html,body{overflow-x:clip;max-width:100%}
+main{width:min(100%,62rem);min-width:0}
+#banner{overflow-wrap:break-word;text-wrap:balance}
+#stages button,.controls label,.controls select,#buttons button{min-width:0}
+.controls select{text-overflow:ellipsis}
+@media (max-width:640px){
+  #banner{font-size:clamp(1.15rem,6.2vw,1.7rem);letter-spacing:.03em;line-height:1.2}
+  #stages{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #stages>span{grid-column:1/-1;text-align:center}
+  #stages button{font-size:.78rem;line-height:1.25;padding:.55rem .15rem;overflow-wrap:break-word}
+  .controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .controls label{font-size:.85rem}
+  .controls select{font-size:.85rem;padding:.45rem .3rem}
+  #buttons{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #buttons button{font-size:.9rem;overflow-wrap:break-word}
+  .name{white-space:normal;overflow-wrap:break-word}
+  .sub{font-size:.9rem}
+  footer{overflow-wrap:break-word}
+}

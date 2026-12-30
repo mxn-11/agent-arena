@@ -149,149 +149,61 @@ function strikeCurve() {
   const q = (p - 0.22) / 0.78;
   return { ext: Math.sin(Math.min(1, q * 1.15) * Math.PI * .62) * (1 - q * .25), wind: 0 };
 }
-// ---- Characters: ZIP the data courier vs BASTION the vault warden ----
+// ---- Characters: generated sprites ZIP vs BASTION ----
 const trails: { x: number; y: number; life: number }[] = [];
-function limb(x:number,y:number,len:number,w:number,rot:number,c:string,tip?:string){
-  ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.fillStyle=c;
-  ctx.beginPath();ctx.roundRect(0,-w/2,len,w,w/2);ctx.fill();
-  if(tip){ctx.fillStyle=tip;ctx.beginPath();ctx.roundRect(len-6,-w/2-3,18,w+6,5);ctx.fill();}
-  ctx.restore();
-}
+const spriteZip = new Image(); spriteZip.src = "zip.webp";
+const spriteBastion = new Image(); spriteBastion.src = "bastion.webp";
 function pose(move:number,hit:boolean,ko:boolean,t:number,x:number,heavy:boolean){
   const {ext,wind}=strikeCurve();
   const idle=reduced||ko?0:Math.sin(t/(heavy?260:130)+x);
   return {ext,wind,idle,
     bob:idle*(heavy?2:6),
     sway:reduced||ko?0:Math.sin(t/(heavy?520:240)+x)*(heavy?3:9),
-    step:reduced||ko?0:Math.sin(t/(heavy?260:130)+x+1.2)*(heavy?3:9),
-    reach:move===3?0:move===2?(heavy?34:48):move===4?30:(heavy?44:62),
-    lean:0};
+    reach:move===3?0:move===2?(heavy?34:52):move===4?30:(heavy?46:66)};
 }
-function drawZip(x:number,y:number,move:number,hit:boolean,t:number,ko:boolean){
-  const P=pose(move,hit,ko,t,x,false),{ext,wind,idle}=P;
-  const lunge=(ext*P.reach-wind*20)+(hit?-ext*30:0);
+function drawFighter(img:HTMLImageElement,x:number,y:number,move:number,hit:boolean,t:number,ko:boolean,dir:1|-1,heavy:boolean,color:string){
+  const P=pose(move,hit,ko,t,x,heavy),{ext,wind,idle}=P;
+  const lunge=dir*(ext*P.reach-wind*18)-(hit?dir*ext*(heavy?14:30):0);
   const flash=hit&&ext>.4;
-  // light trail behind the courier
-  if(!reduced&&!ko&&(ext>.15||Math.abs(P.sway)>6)) trails.push({x:x+P.sway+lunge-30,y:y-10+Math.random()*70,life:1});
-  ctx.save();ctx.translate(x+P.sway+lunge,y+P.bob);
-  ctx.fillStyle="#0009";ctx.beginPath();ctx.ellipse(0,134-P.bob,54,11,0,0,7);ctx.fill();
-  if(ko){ctx.translate(0,86);ctx.rotate(-1.4);}else ctx.rotate(ext*.22-wind*.16+(hit?-ext*.32:0)+idle*.03);
-  const suit=flash?"#ffffff":"#22d3ee",dark="#0e4a5e",accent="#fbbf24";
-  // data scarf streaming behind
-  ctx.strokeStyle=accent;ctx.lineWidth=7;ctx.lineCap="round";ctx.beginPath();
-  const wave=reduced?0:Math.sin(t/90)*8;
-  ctx.moveTo(-14,-58);ctx.quadraticCurveTo(-58,-66+wave,-92,-44+wave*1.6-ext*26);ctx.stroke();
-  ctx.strokeStyle="#f59e0b88";ctx.lineWidth=4;ctx.beginPath();
-  ctx.moveTo(-14,-48);ctx.quadraticCurveTo(-52,-40-wave,-84,-22-wave);ctx.stroke();
-  // parcel backpack with glowing seal
-  ctx.fillStyle=dark;ctx.beginPath();ctx.roundRect(-44,-52,30,44,6);ctx.fill();
-  ctx.strokeStyle=accent;ctx.lineWidth=3;ctx.strokeRect(-44,-34,30,4);
-  ctx.fillStyle=accent;ctx.beginPath();ctx.arc(-29,-30,5+(reduced?0:Math.sin(t/160)*1.5),0,7);ctx.fill();
-  // legs: sprinter stance, kick extends long
-  limb(-8,52,74,15,1.35+P.step/60,dark,"#e0f2fe");
-  if(move===2&&(ext>0||wind>0)) limb(10,52,104,16,-.25*wind-ext*.5,suit,"#f8fafc");
-  else limb(12,52,74,15,1.75-P.step/60,suit,"#f8fafc");
-  // sleek tapered torso with glowing core ring
-  const g=ctx.createLinearGradient(-30,-60,40,60);
-  g.addColorStop(0,"#ecfeff");g.addColorStop(.3,suit);g.addColorStop(1,dark);
-  ctx.fillStyle=g;ctx.beginPath();
-  ctx.moveTo(-24,-56);ctx.lineTo(26,-48);ctx.lineTo(16,44);ctx.lineTo(-6,58);ctx.lineTo(-26,30);ctx.closePath();ctx.fill();
-  ctx.strokeStyle=accent;ctx.lineWidth=4;
-  ctx.beginPath();ctx.arc(4,-6,12+(reduced?0:Math.sin(t/150)*2),0,7);ctx.stroke();
-  ctx.fillStyle="#fff7ed";ctx.beginPath();ctx.arc(4,-6,5,0,7);ctx.fill();
-  ctx.fillStyle=dark;ctx.fillRect(-20,34,40,9); // belt
-  ctx.fillStyle=accent;ctx.fillRect(2,34,10,9);
-  // head: swept visor helmet + antenna fin
-  ctx.fillStyle=suit;ctx.beginPath();ctx.arc(8,-78,23,0,7);ctx.fill();
-  ctx.beginPath();ctx.moveTo(-12,-92);ctx.quadraticCurveTo(-34,-108,-44,-96);ctx.quadraticCurveTo(-26,-84,-12,-82);ctx.fill(); // fin
-  const ant=reduced?0:Math.sin(t/120)*6;
-  ctx.strokeStyle=suit;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(2,-98);ctx.quadraticCurveTo(8+ant,-116,20+ant,-128);ctx.stroke();
-  ctx.fillStyle=accent;ctx.beginPath();ctx.arc(20+ant,-131,6,0,7);ctx.fill();
-  ctx.fillStyle="#082f3a";ctx.beginPath();ctx.roundRect(2,-88,28,13,6);ctx.fill(); // visor
-  ctx.fillStyle=flash?"#f87171":"#a5f3fc";ctx.fillRect(18,-84,9,5);
-  // arms: rapid jab / overhead heavy / block shield / special orb
-  limb(-18,-38,44,13,.7+idle*.15+wind*.6,dark,"#e0f2fe");
-  if(move===3&&anim>0){
-    const sh=.55+ext*.45;ctx.fillStyle="#a5f3fc99";ctx.beginPath();ctx.roundRect(38,-70*sh,15,146*sh,8);ctx.fill();
-    ctx.strokeStyle=suit;ctx.lineWidth=3;ctx.stroke();limb(18,-30,30,14,.1,suit);
-  }else if(move===4&&anim>0){
-    limb(18,-34,44+40*ext,15,-.15,suit);
-    const r=12+36*ext+wind*20,rg=ctx.createRadialGradient(76+52*ext,-40,2,76+52*ext,-40,r);
-    rg.addColorStop(0,"#fff");rg.addColorStop(.4,accent);rg.addColorStop(1,"transparent");
-    ctx.fillStyle=rg;ctx.beginPath();ctx.arc(76+52*ext,-40,r,0,7);ctx.fill();
-  }else if(move===1&&anim>0){
-    limb(18,-44,102,17,-1.15*wind+.5-ext*1.25,suit,"#f8fafc");
-  }else if(move===0&&anim>0){
-    limb(18,-36,44+72*ext-20*wind,14,-.05,suit,"#f8fafc");
-    if(ext>.5&&!reduced)for(let i=0;i<3;i++){ctx.strokeStyle="#a5f3fc88";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(30,-52+i*14);ctx.lineTo(30+ext*86,-52+i*14);ctx.stroke();}
-  }else{
-    const guard=reduced?0:Math.sin(t/130+.6)*6;
-    limb(18,-34+guard,42,14,-.35+idle*.1,suit,"#f8fafc");
+  const H=heavy?318:302, W=img.naturalWidth?H*img.naturalWidth/img.naturalHeight:H*.85;
+  const feet=y+140;
+  if(!heavy&&!reduced&&!ko&&(ext>.15||Math.abs(P.sway)>6))
+    trails.push({x:x+P.sway+lunge-40,y:y-10+Math.random()*80,life:1});
+  ctx.save();
+  ctx.fillStyle="#0009";ctx.beginPath();ctx.ellipse(x+P.sway+lunge*.6,feet+4,heavy?86:64,12,0,0,7);ctx.fill();
+  ctx.translate(x+P.sway+lunge,feet+P.bob);
+  if(ko){ctx.rotate(-dir*1.35);ctx.translate(0,10);}
+  else ctx.rotate(dir*(ext*.16-wind*.1)+(hit?-dir*ext*(heavy?.07:.2):0)+idle*.015);
+  const squash=ko?1:1+(heavy?.012:.03)*idle-ext*.02;
+  ctx.scale(2-squash,squash);
+  if(img.complete&&img.naturalWidth){
+    if(flash)ctx.filter="brightness(2.4) saturate(.4)";
+    ctx.drawImage(img,-W/2,-H,W,H);
+    ctx.filter="none";
+  }
+  // move effects in front of the sprite (dir = facing)
+  const fx=dir*(W*.42);
+  if(move===3&&anim>0){ // block shield
+    const sh=.55+ext*.45;
+    ctx.fillStyle=color+"55";ctx.strokeStyle=color;ctx.lineWidth=4;
+    ctx.beginPath();ctx.ellipse(fx,-H*.52,20,120*sh,0,0,7);ctx.fill();ctx.stroke();
+  }else if(move===4&&anim>0){ // special orb, charges on windup
+    const r=14+44*ext+wind*24,ox=fx+dir*(30+60*ext),oy=-H*.62;
+    const rg=ctx.createRadialGradient(ox,oy,2,ox,oy,r);
+    rg.addColorStop(0,"#fff");rg.addColorStop(.4,color);rg.addColorStop(1,"transparent");
+    ctx.fillStyle=rg;ctx.beginPath();ctx.arc(ox,oy,r,0,7);ctx.fill();
+  }else if(move!==3&&ext>.5&&!reduced){ // strike speed lines
+    ctx.strokeStyle=color+"aa";ctx.lineWidth=3;ctx.lineCap="round";
+    for(let i=0;i<4;i++){const ly=-H*.78+i*30;
+      ctx.beginPath();ctx.moveTo(fx-dir*70,ly);ctx.lineTo(fx+dir*ext*70,ly);ctx.stroke();}
+    if(heavy&&ext>.7)dust(x+dir*120,feet);
   }
   ctx.restore();
 }
-function drawBastion(x:number,y:number,move:number,hit:boolean,t:number,ko:boolean){
-  const P=pose(move,hit,ko,t,x,true),{ext,wind,idle}=P;
-  const lunge=-(ext*P.reach-wind*12)+(hit?ext*16:0); // faces left, barely budges
-  const flash=hit&&ext>.4;
-  ctx.save();ctx.translate(x+P.sway+lunge,y+P.bob);ctx.scale(-1,1);
-  ctx.fillStyle="#000a";ctx.beginPath();ctx.ellipse(0,136-P.bob,78,14,0,0,7);ctx.fill();
-  if(ko){ctx.translate(0,92);ctx.rotate(-1.3);}else ctx.rotate(ext*.14-wind*.08+(hit?-ext*.12:0));
-  const armor=flash?"#ffffff":"#fb7185",dark="#5b1024",steel="#3f3f46",gold="#fbbf24";
-  // cape of chainmail behind
-  ctx.fillStyle="#27272a";ctx.beginPath();
-  ctx.moveTo(-38,-70);ctx.lineTo(-66,96);ctx.lineTo(-30,110);ctx.lineTo(-16,20);ctx.closePath();ctx.fill();
-  ctx.strokeStyle="#52525b";ctx.lineWidth=2;
-  for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(-60+i*4,-10+i*22);ctx.lineTo(-24,-4+i*22);ctx.stroke();}
-  // pillar legs with greaves
-  limb(-20,58,76,24,1.5+P.step/80,steel,"#18181b");
-  if(move===2&&(ext>0||wind>0)) limb(16,58,92,26,-.2*wind-ext*.42,armor,"#18181b");
-  else limb(20,58,76,24,1.62-P.step/80,armor,"#18181b");
-  // layered torso plates
-  const g=ctx.createLinearGradient(-50,-60,60,70);
-  g.addColorStop(0,"#ffe4e6");g.addColorStop(.25,armor);g.addColorStop(1,dark);
-  ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(-48,-52,96,112,14);ctx.fill();
-  ctx.strokeStyle=dark;ctx.lineWidth=4;
-  for(const yy of[-18,14,44]){ctx.beginPath();ctx.moveTo(-48,yy);ctx.lineTo(48,yy);ctx.stroke();}
-  // vault-door chest: ring + dial spokes
-  ctx.strokeStyle=gold;ctx.lineWidth=6;ctx.beginPath();ctx.arc(6,-2,27,0,7);ctx.stroke();
-  ctx.strokeStyle="#92400e";ctx.lineWidth=4;
-  const dial=reduced?0:t/1400;
-  for(let i=0;i<4;i++){const a=dial+i*Math.PI/2;ctx.beginPath();ctx.moveTo(6,-2);ctx.lineTo(6+Math.cos(a)*24,-2+Math.sin(a)*24);ctx.stroke();}
-  ctx.fillStyle=gold;ctx.beginPath();ctx.arc(6,-2,7,0,7);ctx.fill();
-  // massive pauldron (back shoulder)
-  ctx.fillStyle=steel;ctx.beginPath();ctx.arc(-42,-44,30,Math.PI*.7,Math.PI*1.95);ctx.fill();
-  ctx.strokeStyle=gold;ctx.lineWidth=4;ctx.stroke();
-  limb(-42,-30,52,22,.85+idle*.06+wind*.4,steel,"#18181b");
-  // horned helm with slit visor + plume
-  ctx.fillStyle=armor;ctx.beginPath();ctx.arc(4,-82,31,0,7);ctx.fill();
-  ctx.fillStyle="#e7e5e4";
-  ctx.beginPath();ctx.moveTo(-20,-100);ctx.quadraticCurveTo(-52,-128,-58,-96);ctx.quadraticCurveTo(-38,-92,-16,-86);ctx.fill();
-  ctx.beginPath();ctx.moveTo(28,-100);ctx.quadraticCurveTo(58,-130,62,-94);ctx.quadraticCurveTo(44,-90,24,-86);ctx.fill();
-  ctx.fillStyle=gold;ctx.beginPath();ctx.roundRect(-6,-122,20,16,5);ctx.fill(); // crest block
-  ctx.fillStyle="#1c0a10";ctx.beginPath();ctx.roundRect(-2,-92,34,12,5);ctx.fill();
-  ctx.fillStyle=flash?"#fff":"#fda4af";ctx.fillRect(20,-88,9,5);
-  ctx.fillStyle=steel;ctx.fillRect(-8,-72,38,10); // jaw guard
-  // striking arm: huge gauntlet
-  if(move===3&&anim>0){
-    const sh=.55+ext*.45;ctx.fillStyle="#e2e8f0bb";ctx.beginPath();ctx.roundRect(46,-76*sh,22,158*sh,10);ctx.fill();
-    ctx.strokeStyle=gold;ctx.lineWidth=4;ctx.stroke();limb(30,-36,38,24,.05,armor,"#18181b");
-  }else if(move===4&&anim>0){
-    limb(30,-38,52+34*ext,26,-.1,armor,"#18181b");
-    const r=14+40*ext+wind*22,rg=ctx.createRadialGradient(96+44*ext,-44,2,96+44*ext,-44,r);
-    rg.addColorStop(0,"#fff");rg.addColorStop(.4,"#fb7185");rg.addColorStop(1,"transparent");
-    ctx.fillStyle=rg;ctx.beginPath();ctx.arc(96+44*ext,-44,r,0,7);ctx.fill();
-  }else if(move===1&&anim>0){
-    limb(30,-52,108,30,-1.05*wind+.45-ext*1.2,armor,"#18181b");
-    if(ext>.7&&!reduced)dust(x-120,344);
-  }else if(move===0&&anim>0){
-    limb(30,-40,52+58*ext-16*wind,24,-.02,armor,"#18181b");
-  }else{
-    const guard=reduced?0:Math.sin(t/260+.6)*3;
-    limb(30,-38+guard,48,24,-.3+idle*.05,armor,"#18181b");
-  }
-  ctx.restore();
-}
+const drawZip=(x:number,y:number,move:number,hit:boolean,t:number,ko:boolean)=>
+  drawFighter(spriteZip,x,y,move,hit,t,ko,1,false,"#fbbf24");
+const drawBastion=(x:number,y:number,move:number,hit:boolean,t:number,ko:boolean)=>
+  drawFighter(spriteBastion,x,y,move,hit,t,ko,-1,true,"#fb7185");
 function draw(t = 0) {
   const shake = !reduced && anim > 0.55 && anim < 0.85 ? (Math.random() - .5) * 9 : 0;
   ctx.save(); ctx.translate(shake, shake / 2);
