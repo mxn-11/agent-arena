@@ -7,7 +7,7 @@ block, special, health bar and winner — is decided by a **Flyby session
 contract** (~10 ms blocks on Project Thruput's engine), and wins settle
 back on **Stellar testnet**.
 
-**Live:** https://flyby-agent-arena.vercel.app
+**Live:** https://zip-vs-bastion.vercel.app
 **Stellar contract (testnet):** `CDHBNJ5LJ3XQRA2N4LGMNTHRX3OFPCTFONKVZJHV6KHNY3RNVETWYT53`
 
 ## The fight
